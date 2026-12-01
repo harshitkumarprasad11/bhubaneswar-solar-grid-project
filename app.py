@@ -77,7 +77,7 @@ def _open_login():
 def _set_auth_mode(mode: str):
     st.session_state.auth_mode = mode
 
-CLUSTER_WIDGET_KEYS = ("sidebar_cluster_select", "homepage_cluster_dropdown", "popover_cluster_select")
+CLUSTER_WIDGET_KEYS = ("sidebar_cluster_select", "homepage_cluster_dropdown")
 
 def _sync_cluster_from(widget_key: str):
     val = st.session_state.get(widget_key)
@@ -1444,15 +1444,16 @@ header[data-testid="stHeader"] button,
 [data-testid="collapsedControl"] {{
     pointer-events: auto !important;
     position: fixed !important;
-    top: 22px !important;
-    left: 14px !important;
+    top: auto !important;
+    bottom: 20px !important;
+    left: 16px !important;
     z-index: 1005 !important;
     background: rgba(255, 255, 252, 0.92) !important;
     border: 1px solid #d7e2d9 !important;
     border-radius: 8px !important;
 }}
 [data-testid="stAppDeployButton"],
-[data-testid="stToolbar"],
+[data-testid="stMainMenu"],
 [data-testid="stDecoration"] {{
     display: none !important;
 }}
@@ -1480,7 +1481,7 @@ div[data-testid="stHorizontalBlock"]:has(.site-brand-inner) {{
     margin-left: -14px !important;
     margin-right: -14px !important;
     margin-bottom: 14px !important;
-    padding: 16px 28px 16px 64px !important;
+    padding: 16px 28px 16px 28px !important;
     background: {T['glass_strong']} !important;
     backdrop-filter: blur(22px) !important;
     -webkit-backdrop-filter: blur(22px) !important;
@@ -1822,6 +1823,455 @@ div[data-testid="stHorizontalBlock"]:has(.cluster-bar-title) {{
     margin-bottom: 14px !important;
 }}
 
+
+/* Crisp Light Botanical Selectbox Styling on Streamlit 1.67+ */
+div[data-baseweb="select"] > div {{
+    background-color: #FFFFFF !important;
+    color: {T['text_primary']} !important;
+    border: 1px solid #cdd9d0 !important;
+    border-radius: 8px !important;
+}}
+div[data-baseweb="select"] span,
+div[data-baseweb="select"] svg {{
+    color: {T['text_primary']} !important;
+    fill: {T['text_primary']} !important;
+}}
+
+
+/* Guaranteed Visible Sidebar Re-Open Button (>>) When Sidebar Is Closed */
+header[data-testid="stHeader"] {{
+    background: transparent !important;
+    pointer-events: none !important;
+    z-index: 1005 !important;
+    overflow: visible !important;
+}}
+[data-testid="stExpandSidebarButton"],
+[data-testid="collapsedControl"],
+[data-testid="stSidebarCollapsedControl"],
+[data-testid="stSidebarCollapsedControl"] button,
+header[data-testid="stHeader"] button[aria-label*="sidebar" i],
+header[data-testid="stHeader"] button[aria-label*="Open" i] {{
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    position: fixed !important;
+    top: auto !important;
+    bottom: 20px !important;
+    left: 16px !important;
+    z-index: 99999 !important;
+    width: 38px !important;
+    height: 38px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: {T['input_bg']} !important;
+    color: {T['text_primary']} !important;
+    border: 1.5px solid {T['accent']} !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 14px rgba(27, 51, 40, 0.16) !important;
+}}
+[data-testid="stExpandSidebarButton"] svg,
+[data-testid="collapsedControl"] svg,
+[data-testid="stSidebarCollapsedControl"] svg {{
+    fill: {T['text_primary']} !important;
+    color: {T['text_primary']} !important;
+}}
+
+/* Complete Light / Dark Theme Sync for ALL Inputs, Dropdowns, Menus, Buttons & Uploaders */
+div[data-baseweb="select"],
+div[data-baseweb="select"] > div,
+div[data-baseweb="select"] > div > div,
+div[data-baseweb="base-input"],
+div[data-baseweb="input"],
+div[data-baseweb="input"] > div {{
+    background-color: {T['input_bg']} !important;
+    color: {T['text_primary']} !important;
+    border-color: #cbd8ce !important;
+    border-radius: 8px !important;
+}}
+div[data-baseweb="select"] input,
+div[data-baseweb="input"] input,
+[data-testid="stNumberInput"] input,
+[data-testid="stDateInput"] input,
+[data-testid="stTimeInput"] input,
+[data-testid="stTextInput"] input,
+[data-testid="stChatInput"] textarea {{
+    background-color: {T['input_bg']} !important;
+    color: {T['text_primary']} !important;
+    -webkit-text-fill-color: {T['text_primary']} !important;
+}}
+div[data-baseweb="select"] span,
+div[data-baseweb="select"] svg {{
+    color: {T['text_primary']} !important;
+    fill: {T['text_primary']} !important;
+}}
+/* Dropdown Menu Popup List (ul/li) */
+div[data-baseweb="popover"],
+div[data-baseweb="popover"] > div,
+div[data-baseweb="menu"],
+ul[role="listbox"] {{
+    background-color: {T['dropdown_bg']} !important;
+    color: {T['text_primary']} !important;
+    border: 1px solid #cbd8ce !important;
+    border-radius: 10px !important;
+}}
+li[role="option"] {{
+    background-color: {T['dropdown_bg']} !important;
+    color: {T['text_primary']} !important;
+}}
+li[role="option"]:hover,
+li[role="option"][aria-selected="true"] {{
+    background-color: {T['accent_soft']} !important;
+    color: {T['accent']} !important;
+    font-weight: 600 !important;
+}}
+/* Number Input +/- Stepper Buttons, File Uploader & Download Buttons */
+[data-testid="stNumberInput"] button,
+[data-testid="stFileUploader"] section,
+[data-testid="stFileUploader"] button,
+[data-testid="stDownloadButton"] button,
+[data-testid="stFormSubmitButton"] button[kind="secondary"] {{
+    background-color: {T['input_bg']} !important;
+    color: {T['text_primary']} !important;
+    border: 1px solid #cbd8ce !important;
+}}
+[data-testid="stFileUploader"] section small,
+[data-testid="stFileUploader"] section span {{
+    color: {T['text_secondary']} !important;
+}}
+[data-testid="stChatInput"],
+[data-testid="stChatInput"] > div {{
+    background-color: {T['input_bg']} !important;
+    border-color: #cbd8ce !important;
+}}
+/* Toggle & Slider Accent Sync */
+div[data-testid="stSlider"] div[role="slider"] {{
+    background-color: {T['accent']} !important;
+}}
+
+
+/* Keep ALL 6 Navigation Tabs Strictly on ONE Single Horizontal Line (No Wrapping) */
+div[data-testid="stElementContainer"]:has(.nav-row-marker) {{
+    position: fixed !important;
+    height: 0px !important;
+    margin: 0px !important;
+    padding: 0px !important;
+    overflow: hidden !important;
+}}
+div[data-testid="stElementContainer"]:has(.nav-row-marker) + div[data-testid="stHorizontalBlock"] {{
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+    margin-bottom: 6px !important;
+}}
+div[data-testid="stElementContainer"]:has(.nav-row-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{
+    min-width: 0px !important;
+    flex: 1 1 0px !important;
+}}
+div[data-testid="stElementContainer"]:has(.nav-row-marker) + div[data-testid="stHorizontalBlock"] button p {{
+    white-space: nowrap !important;
+    font-size: 14px !important;
+}}
+
+/* Expanded Select Bhubaneswar Feeder Cluster Area Card */
+div[data-testid="stHorizontalBlock"]:has(.cluster-bar-title) {{
+    padding: 18px 24px !important;
+    min-height: 82px !important;
+    margin-top: 2px !important;
+    margin-bottom: 16px !important;
+}}
+
+/* Unified Cohesive AI Advisor Container (Header + Quick Prompts + Chat + Inline Input in ONE Card) */
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.ai-unified-marker) {{
+    background: {T['glass_bg']} !important;
+    border: 1px solid {T['glass_border']} !important;
+    border-top: 4px solid {T['accent']} !important;
+    border-radius: 14px !important;
+    padding: 22px 26px !important;
+    box-shadow: 0 8px 28px rgba(47, 111, 78, 0.09) !important;
+    backdrop-filter: blur(20px) !important;
+}}
+div[data-testid="stElementContainer"]:has(.ai-unified-marker) {{
+    height: 0px !important;
+    margin: 0px !important;
+    padding: 0px !important;
+    overflow: hidden !important;
+}}
+.ai-inline-header {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid {T['glass_border']};
+    margin-bottom: 14px;
+}}
+.ai-chat-feed {{
+    background: rgba(247, 250, 248, 0.72);
+    border: 1px solid {T['glass_border']};
+    border-radius: 12px;
+    padding: 18px 20px;
+    min-height: 220px;
+    max-height: 400px;
+    overflow-y: auto;
+    margin: 12px 0 14px 0;
+}}
+
+
+/* 1. Premium Single-Row 6-Tab Navigation Dock (Mathematically Impossible to Wrap) */
+.st-key-top_nav_bar {{
+    background: {T['glass_bg']} !important;
+    border: 1px solid {T['glass_border']} !important;
+    border-radius: 12px !important;
+    padding: 8px 10px !important;
+    margin: 2px 0 10px 0 !important;
+    box-shadow: 0 4px 18px rgba(47, 111, 78, 0.06) !important;
+    backdrop-filter: blur(18px) !important;
+}}
+.st-key-top_nav_bar div[data-testid="stHorizontalBlock"] {{
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+}}
+.st-key-top_nav_bar div[data-testid="stColumn"] {{
+    width: 100% !important;
+    min-width: 0px !important;
+    flex: none !important;
+}}
+.st-key-top_nav_bar button {{
+    min-height: 40px !important;
+    padding: 6px 8px !important;
+    border-radius: 9px !important;
+}}
+.st-key-top_nav_bar button p {{
+    white-space: nowrap !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+}}
+
+/* Sleek Segmented Citizen & AI Sub-Nav Dock */
+.st-key-citizen_subnav {{
+    background: {T['accent_soft']} !important;
+    border: 1px solid {T['glass_border']} !important;
+    border-radius: 11px !important;
+    padding: 6px 8px !important;
+    margin: 0 0 14px 0 !important;
+}}
+.st-key-citizen_subnav div[data-testid="stHorizontalBlock"] {{
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+}}
+.st-key-citizen_subnav div[data-testid="stColumn"] {{
+    width: 100% !important;
+    min-width: 0px !important;
+    flex: none !important;
+}}
+
+/* 2. Visible Frosted Glass Background Box for SuryaGrid AI Advisor (Title + Desc + Prompts + Chat + Input) */
+.st-key-ai_advisor_card {{
+    background: {T['glass_strong']} !important;
+    border: 1px solid {T['glass_border']} !important;
+    border-top: 4px solid {T['accent']} !important;
+    border-radius: 14px !important;
+    padding: 24px 28px !important;
+    box-shadow: 0 8px 28px rgba(47, 111, 78, 0.10) !important;
+    backdrop-filter: blur(20px) !important;
+}}
+.ai-inline-header {{
+    background: {T['accent_soft']} !important;
+    border: 1px solid {T['glass_border']} !important;
+    border-left: 5px solid {T['accent']} !important;
+    border-radius: 10px !important;
+    padding: 14px 18px !important;
+    margin-bottom: 16px !important;
+}}
+
+/* 3. Zero Right-Edge & Left-Edge Gap on SuryaGrid Bhubaneswar Full-Bleed Header */
+div[data-testid="stHorizontalBlock"]:has(.site-brand-inner) {{
+    width: calc(100% + 44px) !important;
+    margin-left: -18px !important;
+    margin-right: -26px !important;
+    padding-left: 28px !important;
+    padding-right: 36px !important;
+}}
+
+
+/* Odisha Konark Sun Chakra Medallion Styling */
+.brand-logo-box {{
+    width: 54px !important;
+    height: 54px !important;
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, #9A3412 0%, #C87D28 52%, #2F6F4E 100%) !important;
+    border: 2px solid rgba(253, 230, 138, 0.85) !important;
+    box-shadow: 0 6px 18px rgba(154, 52, 18, 0.25) !important;
+}}
+
+/* Compact Sleek Pill Redesign for Header Sign In Button */
+div[data-testid="stElementContainer"]:has(.signin-pill-marker) {{
+    height: 0px !important;
+    margin: 0px !important;
+    padding: 0px !important;
+    overflow: hidden !important;
+}}
+div[data-testid="stElementContainer"]:has(.signin-pill-marker) + div[data-testid="stElementContainer"] {{
+    display: flex !important;
+    justify-content: flex-end !important;
+}}
+div[data-testid="stElementContainer"]:has(.signin-pill-marker) + div[data-testid="stElementContainer"] button {{
+    width: auto !important;
+    min-width: 102px !important;
+    max-width: 122px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0px 18px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #2f6f4e, #1f5339) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.35) !important;
+    box-shadow: 0 3px 12px rgba(47, 111, 78, 0.24) !important;
+    margin-left: auto !important;
+}}
+div[data-testid="stElementContainer"]:has(.signin-pill-marker) + div[data-testid="stElementContainer"] button p {{
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.3px !important;
+    color: #FFFFFF !important;
+    white-space: nowrap !important;
+}}
+
+/* High-Specificity Crisp White Text Inside Govt Scheme Green CTA Button */
+html body .stApp .stMarkdown a.cit-scheme-btn,
+html body .stApp a.cit-scheme-btn {{
+    color: #FFFFFF !important;
+    background: #2f6f4e !important;
+    padding: 9px 18px !important;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
+    font-size: 14px !important;
+    text-decoration: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    box-shadow: 0 3px 10px rgba(47, 111, 78, 0.22) !important;
+}}
+html body .stApp .stMarkdown a.cit-scheme-btn:hover {{
+    background: #23573c !important;
+    color: #FFFFFF !important;
+}}
+
+
+/* Balanced Centered Content Width (1180px) + True 100vw Full-Bleed SuryaGrid Header */
+[data-testid="stMain"], .main, .stApp {{
+    overflow-x: hidden !important;
+}}
+.block-container,
+[data-testid="stMainBlockContainer"] {{
+    max-width: 96% !important;
+    width: 96% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    padding-top: 0px !important;
+    overflow: visible !important;
+}}
+div[data-testid="stHorizontalBlock"]:has(.site-brand-inner) {{
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: calc(50% - 50vw) !important;
+    margin-right: calc(50% - 50vw) !important;
+    padding-left: 24px !important;
+    padding-right: 0px !important;
+    box-sizing: border-box !important;
+}}
+
+
+/* Guaranteed 0px Left & Right Edge Bleed on SuryaGrid Header (Immune to Windows Scrollbar Width) */
+div[data-testid="stHorizontalBlock"]:has(.site-brand-inner) {{
+    position: relative !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0px !important;
+    margin-right: 0px !important;
+    padding-left: 0px !important;
+    padding-right: 0px !important;
+}}
+div[data-testid="stHorizontalBlock"]:has(.site-brand-inner)::before {{
+    content: "" !important;
+    position: absolute !important;
+    top: 0px !important;
+    bottom: 0px !important;
+    left: -50vw !important;
+    right: -50vw !important;
+    background: {T['glass_strong']} !important;
+    backdrop-filter: blur(22px) !important;
+    -webkit-backdrop-filter: blur(22px) !important;
+    border-bottom: 1px solid #dce4dd !important;
+    box-shadow: 0 4px 20px rgba(73, 106, 76, 0.08) !important;
+    z-index: -1 !important;
+    pointer-events: none !important;
+}}
+
+
+/* Native 100% Full-Width Zero-Gap Masthead (No Negative Margin or 100vw Scrollbar Hacks) */
+.block-container,
+[data-testid="stMainBlockContainer"] {{
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0px !important;
+    padding-top: 0px !important;
+    padding-left: 0px !important;
+    padding-right: 0px !important;
+    padding-bottom: 3rem !important;
+}}
+/* Give all page content clean 22px left/right side margins EXCEPT the full-bleed SuryaGrid masthead */
+[data-testid="stMainBlockContainer"] > div[data-testid="stVerticalBlock"] > *:not(.st-key-surya_masthead):not(:has(.st-key-surya_masthead)) {{
+    padding-left: 22px !important;
+    padding-right: 22px !important;
+    box-sizing: border-box !important;
+}}
+.st-key-surya_masthead {{
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: -22px 0px 8px 0px !important;
+    padding: 24px 24px 16px 24px !important;
+    background: {T['glass_strong']} !important;
+    backdrop-filter: blur(22px) !important;
+    -webkit-backdrop-filter: blur(22px) !important;
+    border-bottom: 1px solid #dce4dd !important;
+    box-shadow: 0 4px 20px rgba(73, 106, 76, 0.08) !important;
+    box-sizing: border-box !important;
+}}
+.st-key-surya_masthead div[data-testid="stHorizontalBlock"]::before {{
+    display: none !important;
+}}
+.st-key-surya_masthead div[data-testid="stHorizontalBlock"] {{
+    width: 100% !important;
+    margin: 0px !important;
+    padding: 0px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+}}
+
+
+/* Push Sign In Pill & Logged-in Avatar Flush to the Far Right of SuryaGrid Header */
+.st-key-surya_masthead div[data-testid="stColumn"]:last-child > div,
+.st-key-surya_masthead div[data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"],
+.st-key-surya_masthead div[data-testid="stColumn"]:last-child [data-testid="stElementContainer"],
+.st-key-surya_masthead div[data-testid="stColumn"]:last-child .stButton {{
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: flex-end !important;
+    width: 100% !important;
+}}
+
 </style>""",
     unsafe_allow_html=True,
 )
@@ -2003,9 +2453,7 @@ if st.session_state.auth_user is None and not st.session_state.guest_mode:
         '<div style="max-width:500px; margin:48px auto 18px auto; text-align:center;">'
         '<div style="display:inline-flex; align-items:center; gap:12px; margin-bottom:10px;">'
         '<div class="brand-logo-box" style="width:48px; height:48px;">'
-        '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round">'
-        '<circle cx="12" cy="12" r="4"></circle>'
-        '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>'
+        '<svg width="32" height="32" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="28" stroke="#FFFBEB" stroke-width="2.4" stroke-dasharray="2.5 3.5"/><circle cx="32" cy="32" r="23.5" stroke="#FFFFFF" stroke-width="2.4"/><circle cx="32" cy="32" r="18.5" stroke="#FDE68A" stroke-width="1.2" stroke-opacity="0.85"/><g stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round"><line x1="32" y1="8.5" x2="32" y2="55.5"/><line x1="8.5" y1="32" x2="55.5" y2="32"/><line x1="15.4" y1="15.4" x2="48.6" y2="48.6"/><line x1="48.6" y1="15.4" x2="15.4" y2="48.6"/></g><g stroke="#FDE68A" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.9"><line x1="23.0" y1="10.3" x2="41.0" y2="53.7"/><line x1="41.0" y1="10.3" x2="23.0" y2="53.7"/><line x1="10.3" y1="23.0" x2="53.7" y2="41.0"/><line x1="53.7" y1="23.0" x2="10.3" y2="41.0"/></g><circle cx="32" cy="32" r="7.5" fill="#B45309" stroke="#FFFFFF" stroke-width="2.2"/><circle cx="32" cy="32" r="3.0" fill="#FEF3C7"/></svg>'
         '</div>'
         '<h1 class="site-brand-name" style="margin:0; font-size:34px;">SuryaGrid <span>Bhubaneswar</span></h1>'
         '</div>'
@@ -2165,6 +2613,20 @@ else:
         st.session_state.guest_mode = False
         st.rerun()
 
+# Sidebar Appearance & Theme Selector (Light / Dark / Custom)
+st.sidebar.markdown("### Appearance & Theme")
+st.sidebar.radio(
+    "Color Mode",
+    ["Light", "Dark", "Custom"],
+    horizontal=True,
+    key="theme_mode",
+)
+if st.session_state.theme_mode == "Custom":
+    st.sidebar.radio("Custom Base", ["Light Glass", "Dark Glass"], horizontal=True, key="custom_base")
+    st.sidebar.color_picker("Primary Accent", key="custom_accent")
+    st.sidebar.color_picker("Solar Highlight", key="custom_solar")
+    st.sidebar.color_picker("Canvas Base Tint", key="custom_bg")
+
 if st.sidebar.button("Refresh All Live Data (Today)", use_container_width=True):
     st.cache_data.clear()
     st.rerun()
@@ -2231,49 +2693,45 @@ if run_auto_opt:
 # ---------------------------------------------------------------------------
 # Permanent Top Brand Masthead: SuryaGrid Bhubaneswar (Above Navigation Bar!)
 # ---------------------------------------------------------------------------
-logo_svg = (
-    '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" '
-    'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
-    '<circle cx="12" cy="12" r="4"></circle>'
-    '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41'
-    'M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>'
-)
-hdr_left, hdr_user = st.columns([6.1, 1.25], vertical_alignment="center")
-with hdr_left:
-    st.markdown(
-        f'<div class="site-brand-inner">'
-        f'<div class="brand-left">'
-        f'<div class="brand-logo-box">{logo_svg}</div>'
-        f'<div>'
-        f'<h1 class="site-brand-name">SuryaGrid <span>Bhubaneswar</span></h1>'
-        f'<div class="site-brand-tagline">Renewable Energy &middot; Smart Grid Intelligence</div>'
-        f'</div></div>'
-        f'<span class="live-pill"><span class="live-dot"></span>{sldc_live["status"]}</span>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-with hdr_user:
-    if st.session_state.auth_user:
-        u_hdr = st.session_state.auth_user
-        parts = [p[0].upper() for p in u_hdr["full_name"].split() if p]
-        initials = "".join(parts[:2]) or "U"
-        st.markdown('<div class="user-circle-marker"></div>', unsafe_allow_html=True)
-        st.button(
-            initials,
-            key="hdr_user_circle_btn",
-            type="primary",
-            help=f"{u_hdr['full_name']} — Open Personal Account",
-            on_click=_set_page,
-            args=("My Account",),
+logo_svg = '<svg width="32" height="32" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="28" stroke="#FFFBEB" stroke-width="2.4" stroke-dasharray="2.5 3.5"/><circle cx="32" cy="32" r="23.5" stroke="#FFFFFF" stroke-width="2.4"/><circle cx="32" cy="32" r="18.5" stroke="#FDE68A" stroke-width="1.2" stroke-opacity="0.85"/><g stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round"><line x1="32" y1="8.5" x2="32" y2="55.5"/><line x1="8.5" y1="32" x2="55.5" y2="32"/><line x1="15.4" y1="15.4" x2="48.6" y2="48.6"/><line x1="48.6" y1="15.4" x2="15.4" y2="48.6"/></g><g stroke="#FDE68A" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.9"><line x1="23.0" y1="10.3" x2="41.0" y2="53.7"/><line x1="41.0" y1="10.3" x2="23.0" y2="53.7"/><line x1="10.3" y1="23.0" x2="53.7" y2="41.0"/><line x1="53.7" y1="23.0" x2="10.3" y2="41.0"/></g><circle cx="32" cy="32" r="7.5" fill="#B45309" stroke="#FFFFFF" stroke-width="2.2"/><circle cx="32" cy="32" r="3.0" fill="#FEF3C7"/></svg>'
+with st.container(key="surya_masthead"):
+    hdr_left, hdr_user = st.columns([6.7, 0.95], vertical_alignment="center")
+    with hdr_left:
+        st.markdown(
+            f'<div class="site-brand-inner">'
+            f'<div class="brand-left">'
+            f'<div class="brand-logo-box">{logo_svg}</div>'
+            f'<div>'
+            f'<h1 class="site-brand-name">SuryaGrid <span>Bhubaneswar</span></h1>'
+            f'<div class="site-brand-tagline">Renewable Energy &middot; Smart Grid Intelligence</div>'
+            f'</div></div>'
+            f'<span class="live-pill"><span class="live-dot"></span>{sldc_live["status"]}</span>'
+            f'</div>',
+            unsafe_allow_html=True,
         )
-    else:
-        st.button(
-            "Sign In",
-            key="hdr_guest_login",
-            type="primary",
-            use_container_width=True,
-            on_click=_open_login,
-        )
+    with hdr_user:
+        if st.session_state.auth_user:
+            u_hdr = st.session_state.auth_user
+            parts = [p[0].upper() for p in u_hdr["full_name"].split() if p]
+            initials = "".join(parts[:2]) or "U"
+            st.markdown('<div class="user-circle-marker"></div>', unsafe_allow_html=True)
+            st.button(
+                initials,
+                key="hdr_user_circle_btn",
+                type="primary",
+                help=f"{u_hdr['full_name']} — Open Personal Account",
+                on_click=_set_page,
+                args=("My Account",),
+            )
+        else:
+            st.markdown('<div class="signin-pill-marker"></div>', unsafe_allow_html=True)
+            st.button(
+                "Sign In ↗",
+                key="hdr_guest_login",
+                type="primary",
+                on_click=_open_login,
+            )
+
 
 # ---------------------------------------------------------------------------
 # Top Multi-Page Navigation Bar (Below SuryaGrid Bhubaneswar Masthead)
@@ -2288,41 +2746,18 @@ PAGES = [
 ]
 if st.session_state.active_page not in PAGES and st.session_state.active_page != "My Account":
     st.session_state.active_page = "Overview & Map"
-nav_cols = st.columns([1.1, 0.9, 1.05, 0.85, 0.95, 0.95, 0.36])
-for col, page_name in zip(nav_cols[:-1], PAGES):
-    btn_type = "primary" if st.session_state.active_page == page_name else "secondary"
-    col.button(
-        page_name,
-        key=f"page_{page_name}",
-        type=btn_type,
-        use_container_width=True,
-        on_click=_set_page,
-        args=(page_name,),
-    )
-
-with nav_cols[-1]:
-    with st.popover("⋮", use_container_width=True):
-        st.markdown("#### Active Bhubaneswar Feeder Zone")
-        st.selectbox(
-            "Select Feeder Area (5 Clusters)",
-            list(CLUSTERS.keys()),
-            key="popover_cluster_select",
-            on_change=_sync_cluster_from,
-            args=("popover_cluster_select",),
+with st.container(key="top_nav_bar"):
+    nav_cols = st.columns(6)
+    for col, page_name in zip(nav_cols, PAGES):
+        btn_type = "primary" if st.session_state.active_page == page_name else "secondary"
+        col.button(
+            page_name,
+            key=f"page_{page_name}",
+            type=btn_type,
+            use_container_width=True,
+            on_click=_set_page,
+            args=(page_name,),
         )
-        st.markdown("#### Appearance & Theme")
-        st.radio(
-            "Color Mode",
-            ["Light", "Dark", "Custom"],
-            horizontal=True,
-            key="theme_mode",
-        )
-        if st.session_state.theme_mode == "Custom":
-            st.caption("Customize your live glass palette:")
-            st.radio("Custom Base", ["Dark Glass", "Light Glass"], horizontal=True, key="custom_base")
-            st.color_picker("Primary Accent Color", key="custom_accent")
-            st.color_picker("Solar Highlight Color", key="custom_solar")
-            st.color_picker("Canvas Base Tint", key="custom_bg")
 
 page = st.session_state.active_page
 # Emergency Electricity & Voltage Alert Engine (Option 3: Browser Push + Red Banner + Chime)
@@ -3401,17 +3836,18 @@ elif page == "Data Archive":
 
 else:
     # PAGE 5: CITIZEN & AI HUB (Redesigned Botanical Suite)
-    sub_cols = st.columns(3)
-    for sc, sname in zip(sub_cols, ["Home Checker", "Govt Schemes", "AI Advisor"]):
-        stype = "primary" if st.session_state.citizen_subtab == sname else "secondary"
-        sc.button(
-            sname,
-            key=f"csub_{sname}",
-            type=stype,
-            use_container_width=True,
-            on_click=_set_citizen_subtab,
-            args=(sname,),
-        )
+    with st.container(key="citizen_subnav"):
+        sub_cols = st.columns(3)
+        for sc, sname in zip(sub_cols, ["Home Checker", "Govt Schemes", "AI Advisor"]):
+            stype = "primary" if st.session_state.citizen_subtab == sname else "secondary"
+            sc.button(
+                sname,
+                key=f"csub_{sname}",
+                type=stype,
+                use_container_width=True,
+                on_click=_set_citizen_subtab,
+                args=(sname,),
+            )
 
     if st.session_state.citizen_subtab == "Home Checker":
         st.markdown(
@@ -3504,33 +3940,12 @@ else:
                     f'<div class="cit-scheme-meta"><strong>Eligibility:</strong> {sc["eligibility"]}</div>'
                     f'<div class="cit-scheme-meta"><strong>Highlights:</strong> {sc["highlights"]}</div>'
                     f'<div class="cit-scheme-meta"><strong>Odisha / Bhubaneswar Status:</strong> {sc["odisha_status"]}</div>'
-                    f'<a class="cit-scheme-btn" href="{sc["url"]}" target="_blank">Open Official Portal &rarr;</a>'
+                    f'<a class="cit-scheme-btn" href="{sc["url"]}" target="_blank" rel="noopener noreferrer" style="color:#FFFFFF !important;">Go to Official Page &rarr;</a>'
                     f'</div>',
                     unsafe_allow_html=True,
                 )
 
     else:
-        st.markdown(
-            f'<div class="subpage-header">'
-            f'<div><div class="subpage-title">SuryaGrid AI Advisor</div>'
-            f'<div class="subpage-sub">Live cluster assistant for {selected_cluster}, SLDC Odisha telemetry &amp; solar policy</div></div>'
-            f'<span class="live-pill"><span class="live-dot"></span>Live Telemetry Connected</span>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-
-        st.markdown('<div class="section-title">Quick Questions</div>', unsafe_allow_html=True)
-        q1, q2, q3, q4 = st.columns(4)
-        quick_q = None
-        if q1.button("5 kW Subsidy in Bhubaneswar?", use_container_width=True):
-            quick_q = "Patia Bhubaneswar mein 5 kW rooftop solar lagane par kitni subsidy aur monthly savings milegi?"
-        if q2.button("Control Voltage > 1.05 p.u.?", use_container_width=True):
-            quick_q = "Mere active cluster mein midday voltage rise aur reverse power flow kaise control hoga?"
-        if q3.button("Kalbaisakhi Storm Dispatch?", use_container_width=True):
-            quick_q = "Kalbaisakhi storm mein 85% solar drop aane par BESS grid ko kaise bachata hai?"
-        if q4.button("Top India & Odisha Schemes?", use_container_width=True):
-            quick_q = "India aur Odisha ki top solar aur smart grid government schemes kaunsi hain?"
-
         live_ctx = {
             "cluster": selected_cluster,
             "solar_kwp": cluster_cfg["solar_kwp"],
@@ -3547,27 +3962,62 @@ else:
             "tpcodl_demand": sldc_live["tpcodl_demand_mw"],
         }
 
-        st.markdown('<div class="section-title">Conversation</div>', unsafe_allow_html=True)
-        import html as _html
-        bubbles = []
-        for msg in st.session_state.ai_chat:
-            safe_txt = _html.escape(msg["text"]).replace("\n", "<br>")
-            if msg["role"] == "user":
-                bubbles.append(f'<div class="ai-msg-row user"><div class="ai-bubble-user">{safe_txt}</div></div>')
-            else:
-                bubbles.append(
-                    f'<div class="ai-msg-row"><div class="ai-avatar">SG</div>'
-                    f'<div class="ai-bubble-bot">{safe_txt}</div></div>'
-                )
-        st.markdown(f'<div class="ai-chat-shell">{"".join(bubbles)}</div>', unsafe_allow_html=True)
+        with st.container(key="ai_advisor_card", border=True):
+            st.markdown(
+                f'<div class="ai-inline-header">'
+                f'<div><div class="subpage-title" style="font-size:22px;">SuryaGrid AI Advisor</div>'
+                f'<div class="subpage-sub">Live telemetry assistant for {selected_cluster}, SLDC Odisha &amp; solar policy</div></div>'
+                f'<span class="live-pill"><span class="live-dot"></span>Live Telemetry Connected</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
 
-        user_q = st.chat_input("Ask SuryaGrid AI about Bhubaneswar voltage, BESS dispatch, subsidies, or OERC rules...")
-        final_q = quick_q or user_q
-        if final_q:
-            st.session_state.ai_chat.append({"role": "user", "text": final_q})
-            ans = ask_suryagrid_ai(final_q, live_ctx, free_gemini_key="")
-            st.session_state.ai_chat.append({"role": "assistant", "text": ans})
-            st.rerun()
+            # Clean 2x2 Quick Question Grid inside the same unified AI card
+            qr1_a, qr1_b = st.columns(2)
+            qr2_a, qr2_b = st.columns(2)
+            quick_q = None
+            if qr1_a.button("5 kW Subsidy & Payback in Bhubaneswar?", key="ai_qq_1", use_container_width=True):
+                quick_q = "Patia Bhubaneswar mein 5 kW rooftop solar lagane par kitni subsidy aur monthly savings milegi?"
+            if qr1_b.button("How to Control Midday Voltage > 1.05 p.u.?", key="ai_qq_2", use_container_width=True):
+                quick_q = "Mere active cluster mein midday voltage rise aur reverse power flow kaise control hoga?"
+            if qr2_a.button("Kalbaisakhi Storm BESS Dispatch Plan?", key="ai_qq_3", use_container_width=True):
+                quick_q = "Kalbaisakhi storm mein 85% solar drop aane par BESS grid ko kaise bachata hai?"
+            if qr2_b.button("Top India & Odisha Solar Govt Schemes?", key="ai_qq_4", use_container_width=True):
+                quick_q = "India aur Odisha ki top solar aur smart grid government schemes kaunsi hain?"
+
+            # Unified Conversation Feed inside the same card
+            import html as _html
+            bubbles = []
+            for msg in st.session_state.ai_chat:
+                safe_txt = _html.escape(msg["text"]).replace("\n", "<br>")
+                if msg["role"] == "user":
+                    bubbles.append(f'<div class="ai-msg-row user"><div class="ai-bubble-user">{safe_txt}</div></div>')
+                else:
+                    bubbles.append(
+                        f'<div class="ai-msg-row"><div class="ai-avatar">SG</div>'
+                        f'<div class="ai-bubble-bot">{safe_txt}</div></div>'
+                    )
+            st.markdown(f'<div class="ai-chat-feed">{"".join(bubbles)}</div>', unsafe_allow_html=True)
+
+            # Inline Chat Writing Pad INSIDE the exact same AI card (never sticks to bottom of screen!)
+            with st.form("ai_inline_chat_form", clear_on_submit=True):
+                in_col, btn_col = st.columns([5.2, 1.1], vertical_alignment="bottom")
+                with in_col:
+                    user_q = st.text_input(
+                        "Message SuryaGrid AI",
+                        placeholder="Ask about Bhubaneswar voltage, BESS dispatch, subsidies, or OERC rules...",
+                        label_visibility="collapsed",
+                    )
+                with btn_col:
+                    send_clicked = st.form_submit_button("Send", type="primary", use_container_width=True)
+
+            final_q = quick_q or (user_q.strip() if send_clicked and user_q.strip() else None)
+            if final_q:
+                st.session_state.ai_chat.append({"role": "user", "text": final_q})
+                ans = ask_suryagrid_ai(final_q, live_ctx, free_gemini_key="")
+                st.session_state.ai_chat.append({"role": "assistant", "text": ans})
+                st.rerun()
+
 
 # Silent 15-minute auto-refresh timer so all charts update automatically every 15 minutes
 components.html(
