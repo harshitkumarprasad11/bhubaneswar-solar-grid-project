@@ -1,6 +1,7 @@
 """SuryaGrid Bhubaneswar — Multi-Page Glassmorphic Solar Forecast & Grid Operations Web App."""
 
 import hashlib
+import json
 import time
 
 import numpy as np
@@ -36,8 +37,22 @@ from analytics_engine import (
     simulate_1min_cloud_ramp,
 )
 from grid_engine import detect_physics_residual_anomalies, simulate_feeder_and_mitigation, solve_6bus_lindistflow
+from derms_controller import (
+    DERMSAuditLog,
+    VirtualGridDeviceBus,
+    evaluate_preventive_control,
+    execute_derms_command,
+)
 from schemes_and_ai import SCHEMES_CATALOG, ask_suryagrid_ai, fetch_daily_govt_scheme_updates
 from solar_model import train_xgboost_on_real_bhubaneswar_data
+
+def _render_html_frame(html_code: str, height: int = 1) -> None:
+    """Use st.iframe on modern Streamlit (positive height required) with safe fallback."""
+    if hasattr(st, "iframe"):
+        st.iframe(html_code, height=max(1, int(height)))
+    else:
+        components.html(html_code, height=height)
+
 
 st.set_page_config(
     page_title="SuryaGrid Bhubaneswar — Solar & Feeder Operations",
@@ -57,6 +72,10 @@ if "auth_token" not in st.session_state:
     st.session_state.auth_token = ""
 if "guest_mode" not in st.session_state:
     st.session_state.guest_mode = True
+if "derms_bus" not in st.session_state:
+    st.session_state.derms_bus = VirtualGridDeviceBus()
+if "derms_audit" not in st.session_state:
+    st.session_state.derms_audit = DERMSAuditLog()
 if "auth_mode" not in st.session_state:
     st.session_state.auth_mode = "Sign In"
 if "active_page" not in st.session_state:
@@ -2475,10 +2494,10 @@ if st.session_state.auth_user is None and not st.session_state.guest_mode:
         )
 
         m_col1, m_col2 = st.columns(2)
-        if m_col1.button("Sign In", type="primary" if st.session_state.auth_mode == "Sign In" else "secondary", use_container_width=True):
+        if m_col1.button("Sign In", type="primary" if st.session_state.auth_mode == "Sign In" else "secondary", width="stretch"):
             st.session_state.auth_mode = "Sign In"
             st.rerun()
-        if m_col2.button("Create Account", type="primary" if st.session_state.auth_mode == "Sign Up" else "secondary", use_container_width=True):
+        if m_col2.button("Create Account", type="primary" if st.session_state.auth_mode == "Sign Up" else "secondary", width="stretch"):
             st.session_state.auth_mode = "Sign Up"
             st.rerun()
 
@@ -2486,7 +2505,7 @@ if st.session_state.auth_user is None and not st.session_state.guest_mode:
             with st.form("supabase_login_form", clear_on_submit=False):
                 l_email = st.text_input("Email Address", placeholder="operator@tpcodl.in")
                 l_pass = st.text_input("Password", type="password", placeholder="Enter your password")
-                submitted = st.form_submit_button("Sign In", type="primary", use_container_width=True)
+                submitted = st.form_submit_button("Sign In", type="primary", width="stretch")
                 if submitted:
                     if not l_email or not l_pass:
                         st.error("Please enter both email and password.")
@@ -2504,7 +2523,7 @@ if st.session_state.auth_user is None and not st.session_state.guest_mode:
                 s_role = st.selectbox("Role", ["TPCODL Grid Operator", "Rooftop Solar Prosumer", "Energy Researcher / Student"])
                 s_email = st.text_input("Email Address", placeholder="you@example.com")
                 s_pass = st.text_input("Password (min 6 characters)", type="password")
-                submitted_up = st.form_submit_button("Create Account", type="primary", use_container_width=True)
+                submitted_up = st.form_submit_button("Create Account", type="primary", width="stretch")
                 if submitted_up:
                     if not s_email or len(s_pass) < 6:
                         st.error("Enter a valid email and a password of at least 6 characters.")
@@ -2520,7 +2539,7 @@ if st.session_state.auth_user is None and not st.session_state.guest_mode:
                         else:
                             st.error(res["error"])
 
-        if st.button("Continue as Guest (Demo Mode)", use_container_width=True):
+        if st.button("Continue as Guest (Demo Mode)", width="stretch"):
             st.session_state.guest_mode = True
             st.rerun()
 
@@ -2542,18 +2561,18 @@ if st.session_state.active_page not in HIDE_CLUSTER_PAGES:
     )
     selected_cluster = st.session_state.active_cluster
     sc1, sc2 = st.sidebar.columns(2)
-    if sc1.button("Live Weather", use_container_width=True):
+    if sc1.button("Live Weather", width="stretch"):
         st.session_state.cloud_drop_preset = 0
-    if sc2.button("50% Cloud", use_container_width=True):
+    if sc2.button("50% Cloud", width="stretch"):
         st.session_state.cloud_drop_preset = 50
-    if st.sidebar.button("Kalbaisakhi Storm (85% Drop)", use_container_width=True):
+    if st.sidebar.button("Kalbaisakhi Storm (85% Drop)", width="stretch"):
         st.session_state.cloud_drop_preset = 85
 
     cloud_drop_pct = st.sidebar.slider("Sudden Cloud Drop (%)", 0, 90, st.session_state.cloud_drop_preset, step=5)
     cloud_hour = st.sidebar.slider("Storm / Cloud Hour (Day 1)", 10, 15, 13, disabled=(cloud_drop_pct == 0))
 
     st.sidebar.markdown("### DER Mitigation Suite")
-    run_auto_opt = st.sidebar.button("AI Auto-Optimize DER", type="primary", use_container_width=True)
+    run_auto_opt = st.sidebar.button("AI Auto-Optimize DER", type="primary", width="stretch")
     enable_bess = st.sidebar.toggle("Community BESS Dispatch", key="der_bess_en")
     bess_kwh = st.sidebar.slider("BESS Capacity (kWh)", 50, 400, step=10, key="der_bess_kwh", disabled=not enable_bess)
     enable_volt_var = st.sidebar.toggle("Smart Inverter Volt-VAR & Cap", key="der_vv_en")
@@ -2595,7 +2614,7 @@ if st.session_state.auth_user:
         f'</div>',
         unsafe_allow_html=True,
     )
-    if st.sidebar.button("Log Out", use_container_width=True):
+    if st.sidebar.button("Log Out", width="stretch"):
         supabase_sign_out(st.session_state.auth_token)
         st.session_state.auth_user = None
         st.session_state.auth_token = ""
@@ -2609,7 +2628,7 @@ else:
         f'</div>',
         unsafe_allow_html=True,
     )
-    if st.sidebar.button("Sign In / Create Account", use_container_width=True):
+    if st.sidebar.button("Sign In / Create Account", width="stretch"):
         st.session_state.guest_mode = False
         st.rerun()
 
@@ -2627,7 +2646,7 @@ if st.session_state.theme_mode == "Custom":
     st.sidebar.color_picker("Solar Highlight", key="custom_solar")
     st.sidebar.color_picker("Canvas Base Tint", key="custom_bg")
 
-if st.sidebar.button("Refresh All Live Data (Today)", use_container_width=True):
+if st.sidebar.button("Refresh All Live Data (Today)", width="stretch"):
     st.cache_data.clear()
     st.rerun()
 
@@ -2754,7 +2773,7 @@ with st.container(key="top_nav_bar"):
             page_name,
             key=f"page_{page_name}",
             type=btn_type,
-            use_container_width=True,
+            width="stretch",
             on_click=_set_page,
             args=(page_name,),
         )
@@ -2769,14 +2788,14 @@ if float(sim_df["voltage_mit_pu"].max()) > 1.05:
 if float(sim_df["voltage_mit_pu"].min()) < 0.95:
     em_alerts.append(f"VOLTAGE CUT / SAG WARNING ({float(sim_df['voltage_mit_pu'].min()):.3f} p.u.): Prepare inverter/BESS backup in {selected_cluster}.")
 
-test_em = st.sidebar.button("Test Emergency Voltage Alert", use_container_width=True)
+test_em = st.sidebar.button("Test Emergency Voltage Alert", width="stretch")
 if test_em:
     em_alerts.insert(0, f"TEST EMERGENCY: Possible Voltage Cut / Feeder Dip (0.932 p.u.) in {selected_cluster} — switch critical loads to backup!")
 
 if em_alerts:
     st.error(" | ".join(em_alerts))
     safe_msg = em_alerts[0].replace('"', "'")
-    components.html(
+    _render_html_frame(
         f"""<script>
         (function(){{
           try {{
@@ -2872,10 +2891,10 @@ if page == "My Account" and st.session_state.auth_user:
         st.info("No saved feeder simulations yet. Go to Grid Ops and click 'Save Current Cluster Run' to store your first run.")
 
     b_col1, b_col2 = st.columns(2)
-    if b_col1.button("Back to Overview & Map", use_container_width=True):
+    if b_col1.button("Back to Overview & Map", width="stretch"):
         st.session_state.active_page = "Overview & Map"
         st.rerun()
-    if b_col2.button("Log Out", key="acc_page_logout", type="primary", use_container_width=True):
+    if b_col2.button("Log Out", key="acc_page_logout", type="primary", width="stretch"):
         supabase_sign_out(st.session_state.auth_token)
         st.session_state.auth_user = None
         st.session_state.auth_token = ""
@@ -3020,7 +3039,7 @@ elif page == "Overview & Map":
     </body>
     </html>
     """
-    components.html(leaflet_html, height=442)
+    _render_html_frame(leaflet_html, height=442)
 
     st.markdown(
         f'<div class="sldc-strip">'
@@ -3087,7 +3106,7 @@ elif page == "Overview & Map":
     fig_btm.add_trace(go.Scatter(x=sim_df["timestamp"], y=sim_df["net_load_raw_kw"], name="What TPCODL Sees Today (Blind Net Meter)", line=dict(color=T["danger"], width=2.2, dash="dash")))
     fig_btm.add_trace(go.Scatter(x=sim_df["timestamp"], y=sim_df["solar_actual_kw"], name="Hidden BTM Rooftop Solar (SuryaGrid Estimate)", fill="tozeroy", fillcolor="rgba(245,158,11,0.16)", line=dict(color=T["solar"], width=2.2)))
     fig_btm.add_hline(y=0, line_dash="dot", line_color=T["text_muted"])
-    st.plotly_chart(style_plotly(fig_btm, height=340, y_title="Power (kW)"), use_container_width=True)
+    st.plotly_chart(style_plotly(fig_btm, height=340, y_title="Power (kW)"), width="stretch")
 
 elif page == "Solar & ML":
     st.markdown(
@@ -3188,7 +3207,7 @@ elif page == "Solar & ML":
     y_max_power = max(50.0, float(max(sim_df["solar_p90_kw"].max(), sim_df["load_mit_kw"].max())) * 1.15)
     fig1 = style_plotly(fig1, height=360, y_title="Power (kW)")
     fig1.update_yaxes(range=[0, round(y_max_power, 0)])
-    st.plotly_chart(fig1, use_container_width=True, config={"displayModeBar": False, "responsive": True})
+    st.plotly_chart(fig1, width="stretch", config={"displayModeBar": False, "responsive": True})
 
     st.markdown('<div class="section-title">Live 48-Hour Bhubaneswar Weather Drivers (GHI &amp; Cloud Cover)<span class="section-sub">15-minute Global Horizontal Irradiance (W/m²) and cloud-cover fraction from Open-Meteo satellite telemetry.</span></div>', unsafe_allow_html=True)
     fig_w = go.Figure()
@@ -3213,7 +3232,7 @@ elif page == "Solar & ML":
     )
     fig_w = style_plotly(fig_w, height=270, y_title="GHI (W/m²)")
     fig_w.update_layout(yaxis2=dict(title="Cloud Cover (%)", overlaying="y", side="right", range=[0, 100], showgrid=False))
-    st.plotly_chart(fig_w, use_container_width=True, config={"displayModeBar": False, "responsive": True})
+    st.plotly_chart(fig_w, width="stretch", config={"displayModeBar": False, "responsive": True})
 
     # 24-Hour Green Grid Clock (EV & Appliance Scheduler)
     st.markdown('<div class="section-title">24-Hour Green Grid Clock (Optimal EV Charging &amp; Flexible Load Windows)<span class="section-sub">Hourly solar surplus windows showing when midday load shifting reduces reverse feeder export.</span></div>', unsafe_allow_html=True)
@@ -3273,7 +3292,7 @@ elif page == "Solar & ML":
     fig_rmp.add_trace(go.Scatter(x=ramp_df["minute"], y=ramp_df["raw_solar_kw"], name="Raw 1-Min Solar (Cloud-Edge Swings)", line=dict(color=T["danger"], width=2, dash="dot")))
     fig_rmp.add_trace(go.Scatter(x=ramp_df["minute"], y=ramp_df["smoothed_solar_kw"], name="BESS Ramp-Smoothed Output (<=10%/min)", line=dict(color=T["accent"], width=3)))
     fig_rmp.add_trace(go.Bar(x=ramp_df["minute"], y=ramp_df["bess_ramp_kw"], name="Fast BESS Ramp Support (kW)", marker_color="rgba(56,189,248,0.45)"))
-    st.plotly_chart(style_plotly(fig_rmp, height=340, y_title="Power (kW)"), use_container_width=True)
+    st.plotly_chart(style_plotly(fig_rmp, height=340, y_title="Power (kW)"), width="stretch")
 
     st.markdown('<div class="section-title">Hybrid pvlib + XGBoost Validation &amp; Feature Importance<span class="section-sub">Walk-forward validation metrics trained on 90-day ERA5 Bhubaneswar historical irradiance and weather records.</span></div>', unsafe_allow_html=True)
     m1, m2, m3, m4 = st.columns(4)
@@ -3298,7 +3317,7 @@ elif page == "Solar & ML":
         st.markdown('<div class="section-title">XGBoost Feature Importance (%)</div>', unsafe_allow_html=True)
         fi_items = list(ml_metrics["feature_importance"].items())[::-1]
         fig_fi = go.Figure(go.Bar(x=[v for _, v in fi_items], y=[k for k, _ in fi_items], orientation="h", marker_color=T["accent"]))
-        st.plotly_chart(style_plotly(fig_fi, height=270, y_title=""), use_container_width=True)
+        st.plotly_chart(style_plotly(fig_fi, height=270, y_title=""), width="stretch")
 
 elif page == "Voltage & BESS":
     st.markdown(
@@ -3334,7 +3353,7 @@ elif page == "Voltage & BESS":
     v_lo = round(min(0.94, float(min(sim_df["voltage_base_pu"].min(), sim_df["voltage_mit_pu"].min())) - 0.012), 3)
     v_hi = round(max(1.06, float(max(sim_df["voltage_base_pu"].max(), sim_df["voltage_mit_pu"].max())) + 0.012), 3)
     fig_v.update_yaxes(range=[v_lo, v_hi])
-    st.plotly_chart(fig_v, use_container_width=True, config={"displayModeBar": False, "responsive": True})
+    st.plotly_chart(fig_v, width="stretch", config={"displayModeBar": False, "responsive": True})
 
     peak_idx = int(sim_df["reverse_base_kw"].idxmax())
     pf_base_snap = solve_6bus_lindistflow(
@@ -3405,7 +3424,7 @@ elif page == "Voltage & BESS":
     )
     b_hi = round(max(1.06, float(max(sim_df.loc[peak_idx, "voltage_base_pu"], sim_df.loc[peak_idx, "voltage_mit_pu"])) + 0.012), 3)
     fig_bus.update_yaxes(range=[0.98, b_hi])
-    st.plotly_chart(fig_bus, use_container_width=True, config={"displayModeBar": False, "responsive": True})
+    st.plotly_chart(fig_bus, width="stretch", config={"displayModeBar": False, "responsive": True})
 
 # ===========================================================================
 # PAGE 4B: GRID OPS & IMPACT (Hosting Capacity, P2P, Rupee/CO2, Dispatch Log + CSV)
@@ -3445,7 +3464,7 @@ elif page == "Voltage & BESS":
     fig_b.add_trace(go.Scatter(x=sim_df["timestamp"], y=sim_df["bess_soc_pct"], name="Battery SoC (%)", yaxis="y2", line=dict(color=T["accent"], width=3)))
     fig_b = style_plotly(fig_b, height=340, y_title="Power (kW)")
     fig_b.update_layout(yaxis2=dict(title="SoC (%)", overlaying="y", side="right", range=[0, 100], showgrid=False))
-    st.plotly_chart(fig_b, use_container_width=True, config={"displayModeBar": False, "responsive": True})
+    st.plotly_chart(fig_b, width="stretch", config={"displayModeBar": False, "responsive": True})
 
 elif page == "Grid Ops":
     st.markdown(
@@ -3501,7 +3520,7 @@ elif page == "Grid Ops":
             height=540,
             margin=dict(l=30, r=30, t=70, b=36),
         )
-        st.plotly_chart(fig_hc, use_container_width=True, config={"displayModeBar": False, "responsive": True})
+        st.plotly_chart(fig_hc, width="stretch", config={"displayModeBar": False, "responsive": True})
 
     with hc_col2:
         st.markdown('<div class="section-title">Bhubaneswar Cluster Hosting Headroom (OERC ≤10 kW Rule)<span class="section-sub">Safe spare kWp capacity and additional 3 kW residential connections per cluster.</span></div>', unsafe_allow_html=True)
@@ -3540,7 +3559,7 @@ elif page == "Grid Ops":
             data=dispatch_df.to_csv(index=False).encode("utf-8"),
             file_name=f"tpcodl_dispatch_{selected_cluster.split(' ')[0].lower()}.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
         brief_html = (
             f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>TPCODL Executive Grid Brief</title>"
@@ -3561,7 +3580,7 @@ elif page == "Grid Ops":
             data=brief_html.encode("utf-8"),
             file_name=f"tpcodl_executive_brief_{selected_cluster.split(' ')[0].lower()}.html",
             mime="text/html",
-            use_container_width=True,
+            width="stretch",
         )
 
     d_rows = []
@@ -3583,6 +3602,204 @@ elif page == "Grid Ops":
         f'<tbody>{"".join(d_rows)}</tbody></table></div>',
         unsafe_allow_html=True,
     )
+
+    # -----------------------------------------------------------------------
+    # PREVENTIVE GRID CONTROL CONSOLE (DERMS / ADMS SUPERVISORY LAYER)
+    # -----------------------------------------------------------------------
+    st.markdown(
+        '<div class="section-title">Preventive Grid Control Console (DERMS / ADMS Layer)'
+        '<span class="section-sub">4-Tier preventive dispatch (Volt-VAR, BESS, OLTC, Inverter Curtailment) with 60s Watchdog failsafe &amp; Human-in-the-Loop approval. Primary breaker tripping stays strictly on hardware ANSI 59/27 relays.</span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+    _default_v = round(float(sim_df["voltage_mit_pu"].max()), 3)
+    _default_ramp = round(float(sim_df["solar_kw"].diff().abs().max() / 60.0), 1) if "solar_kw" in sim_df.columns else 4.0
+
+    # Quick scenario presets for live demo
+    _preset_cols = st.columns(5)
+    if _preset_cols[0].button("Cluster Live Forecast", width="stretch", key="derms_p_live"):
+        st.session_state.derms_test_v = _default_v
+        st.session_state.derms_test_ramp = _default_ramp
+        st.session_state.derms_test_hb = 2
+    if _preset_cols[1].button("Tier 1 Soft (1.042 p.u.)", width="stretch", key="derms_p_t1"):
+        st.session_state.derms_test_v = 1.042
+        st.session_state.derms_test_ramp = 5.5
+        st.session_state.derms_test_hb = 2
+    if _preset_cols[2].button("Tier 2 OLTC (1.062 p.u.)", width="stretch", key="derms_p_t2"):
+        st.session_state.derms_test_v = 1.062
+        st.session_state.derms_test_ramp = 9.0
+        st.session_state.derms_test_hb = 2
+    if _preset_cols[3].button("Tier 3 HITL (1.085 p.u.)", width="stretch", key="derms_p_t3"):
+        st.session_state.derms_test_v = 1.085
+        st.session_state.derms_test_ramp = 14.0
+        st.session_state.derms_test_hb = 2
+    if _preset_cols[4].button("Watchdog Timeout (75s)", width="stretch", key="derms_p_wd"):
+        st.session_state.derms_test_v = 1.060
+        st.session_state.derms_test_ramp = 6.0
+        st.session_state.derms_test_hb = 75
+
+    _ctrl1, _ctrl2, _ctrl3, _ctrl4 = st.columns(4)
+    with _ctrl1:
+        derms_v = st.slider(
+            "Tail-End Voltage (p.u.)",
+            min_value=0.88,
+            max_value=1.12,
+            value=float(st.session_state.get("derms_test_v", _default_v)),
+            step=0.002,
+            key="derms_slider_v",
+        )
+    with _ctrl2:
+        derms_ramp = st.slider(
+            "Solar Ramp Rate (kW/min)",
+            min_value=-20.0,
+            max_value=20.0,
+            value=float(st.session_state.get("derms_test_ramp", _default_ramp)),
+            step=0.5,
+            key="derms_slider_ramp",
+        )
+    with _ctrl3:
+        derms_soc = st.slider("Feeder BESS SoC (%)", min_value=10, max_value=95, value=55, step=5, key="derms_slider_soc")
+    with _ctrl4:
+        derms_hb = st.slider(
+            "Watchdog Heartbeat Age (sec)",
+            min_value=0,
+            max_value=90,
+            value=int(st.session_state.get("derms_test_hb", 2)),
+            step=1,
+            key="derms_slider_hb",
+        )
+
+    _bus = st.session_state.derms_bus
+    _audit = st.session_state.derms_audit
+    _eval = evaluate_preventive_control(
+        cluster_name=selected_cluster,
+        voltage_pu=derms_v,
+        ramp_kw_per_min=derms_ramp,
+        solar_kwp=float(cluster_cfg["solar_kwp"]),
+        bess_soc_pct=float(derms_soc),
+        oltc_tap=int(_bus.oltc_tap),
+        heartbeat_age_sec=float(derms_hb),
+    )
+    _cmds = _eval["commands"]
+
+    _tier_pill = (
+        "status-crit" if _eval["tier"] == 3 else (
+            "status-warn" if _eval["tier"] in (2, -1) else "status-ok"
+        )
+    )
+    _wd_txt = f"OK ({derms_hb}s / 60s)" if _eval["watchdog_ok"] else f"TIMEOUT ({derms_hb}s > 60s) — LOCAL FAILSAFE"
+    _hw_txt = _eval["hardware_relay_status"].replace("_", " ")
+
+    st.markdown(
+        f'<div class="kpi-grid">'
+        f'<div class="kpi-card"><div class="kpi-label">Active Control Tier</div>'
+        f'<div class="kpi-value" style="font-size:1.15rem;"><span class="status-pill {_tier_pill}">{_eval["tier_label"]}</span></div>'
+        f'<span class="kpi-delta-neutral">Mode: {_eval["execution_mode"]}</span></div>'
+        f'<div class="kpi-card"><div class="kpi-label">Projected Post-Action Voltage</div>'
+        f'<div class="kpi-value">{_eval["projected_voltage_pu"]:.3f} p.u.</div>'
+        f'<span class="kpi-delta-good">From {derms_v:.3f} p.u. | OLTC Tap: {_cmds["oltc_target_tap"]:+d}</span></div>'
+        f'<div class="kpi-card"><div class="kpi-label">Watchdog Heartbeat</div>'
+        f'<div class="kpi-value" style="font-size:1.15rem;">{"HEALTHY" if _eval["watchdog_ok"] else "FAILSAFE"}</div>'
+        f'<span class="kpi-delta-neutral">{_wd_txt}</span></div>'
+        f'<div class="kpi-card"><div class="kpi-label">Hardware Relay Boundary</div>'
+        f'<div class="kpi-value" style="font-size:1.05rem;">ANSI 59/27</div>'
+        f'<span class="kpi-delta-neutral">{_hw_txt} (No SW Trip)</span></div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    if _eval["tier"] == 3 and "TRIP_ZONE" in _eval["hardware_relay_status"]:
+        st.error(_eval["summary"])
+    elif _eval["tier"] in (2, 3, -1):
+        st.warning(_eval["summary"])
+    else:
+        st.info(_eval["summary"])
+
+    # Operator Action Bar (HITL Approve / Reject / Auto-Dispatch)
+    _op_c1, _op_c2, _op_c3, _op_c4 = st.columns([1.4, 1.1, 1.2, 1.0])
+    with _op_c1:
+        _op_id = st.text_input("Substation Operator ID", value="TPCODL-OPS-01", key="derms_op_id")
+    with _op_c2:
+        _proto = st.selectbox("Control Transport", ["VIRTUAL_SIM", "MODBUS_TCP", "MQTT"], key="derms_proto")
+    with _op_c3:
+        st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
+        _btn_lbl = (
+            "Trigger Watchdog Failsafe Revert"
+            if not _eval["watchdog_ok"]
+            else ("Approve & Dispatch (HITL)" if _eval["requires_operator_approval"] else "Dispatch Soft Auto-Control")
+        )
+        if st.button(_btn_lbl, type="primary", width="stretch", key="derms_exec_approve"):
+            _res = execute_derms_command(_eval, _bus, _audit, operator_id=_op_id, decision="APPROVE", protocol=_proto)
+            st.success(
+                f'[{_res["status"]}] Dispatched via {_proto} | Device ACK: {_res["ack"]["ack_status"]} '
+                f'({_res["ack"]["ack_latency_ms"]} ms) | Audit ID: {_res["audit_entry"]["command_id"]}'
+            )
+    with _op_c4:
+        st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
+        if st.button("Reject / Hold", width="stretch", key="derms_exec_reject"):
+            _res = execute_derms_command(_eval, _bus, _audit, operator_id=_op_id, decision="REJECT", protocol=_proto)
+            st.warning(f'Command rejected by {_op_id} and logged (Audit ID: {_res["audit_entry"]["command_id"]}).')
+
+    # Virtual Device State Table + Protocol Payloads
+    _snap = _bus.snapshot()
+    st.markdown(
+        '<div class="glass-table-wrap"><table class="glass-table">'
+        '<thead><tr><th>Field Asset (Virtual HIL Bus)</th><th>Industrial Protocol</th><th>Live Setpoint / State</th><th>Safety / Failsafe Mode</th></tr></thead>'
+        '<tbody>'
+        f'<tr><td><strong>INV-CLUSTER-01</strong> (Smart Inverters)</td><td>{_snap["INV-CLUSTER-01"]["protocol"]}</td>'
+        f'<td class="gt-num">WMax: {_snap["INV-CLUSTER-01"]["wmax_limit_pct"]:.1f}% | Q: {_snap["INV-CLUSTER-01"]["volt_var_q_kvar"]:+.1f} kVAR</td>'
+        f'<td><span class="status-pill {"status-warn" if _snap["watchdog_failsafe_active"] else "status-ok"}">{_snap["INV-CLUSTER-01"]["mode"]}</span></td></tr>'
+        f'<tr><td><strong>BESS-FEEDER-01</strong> (Feeder Storage)</td><td>{_snap["BESS-FEEDER-01"]["protocol"]}</td>'
+        f'<td class="gt-num">{_snap["BESS-FEEDER-01"]["active_power_cmd_kw"]:+.1f} kW</td>'
+        f'<td>{_snap["BESS-FEEDER-01"]["mode"]}</td></tr>'
+        f'<tr><td><strong>OLTC-DT-01</strong> (11/0.415 kV Transformer)</td><td>{_snap["OLTC-DT-01"]["protocol"]}</td>'
+        f'<td class="gt-num">Tap {_snap["OLTC-DT-01"]["tap_position"]:+d} ({_snap["OLTC-DT-01"]["tap_voltage_offset_pct"]:+.2f}%)</td>'
+        f'<td><span class="status-pill status-ok">Breaker Locked to HW Relay</span></td></tr>'
+        '</tbody></table></div>',
+        unsafe_allow_html=True,
+    )
+
+    with st.expander("Modbus TCP Register Map, MQTT JSON Payload & On-Premise Deployment Architecture", expanded=False):
+        _pcol1, _pcol2 = st.columns(2)
+        with _pcol1:
+            st.caption("SunSpec Modbus TCP Holding Registers")
+            st.code(json.dumps(_eval["protocols"]["modbus_tcp"], indent=2), language="json")
+        with _pcol2:
+            st.caption("MQTT Edge Broker Payload (ESP32 HIL Compatible)")
+            st.code(json.dumps(_eval["protocols"]["mqtt"], indent=2), language="json")
+        st.caption(
+            "Deployment Reality: Streamlit Community Cloud runs in a public cloud sandbox and never connects directly to live substation "
+            "Modbus TCP ports. In production, derms_controller.py + api.py run on an on-premise substation edge IPC behind the utility OT firewall. "
+            "For hackathon hardware demos, flash hardware/esp32_derms_node.ino to an ESP32 subscribed to the MQTT topic above."
+        )
+
+    # Immutable Hash-Chained Command Audit Log
+    _audit_entries = _audit.get_entries(limit=15)
+    _chain_ok = _audit.verify_chain_integrity()
+    if _audit_entries:
+        _aud_rows = "".join(
+            f'<tr>'
+            f'<td class="gt-num">{e["command_id"]}</td>'
+            f'<td class="gt-num">{e["timestamp_ist"][11:19]}</td>'
+            f'<td>T{e["tier"]}</td>'
+            f'<td><strong>{e["operator_id"]}</strong></td>'
+            f'<td><span class="status-pill {"status-ok" if e["approval_status"] in ("AUTO_EXECUTED", "APPROVED") else "status-warn"}">{e["approval_status"]}</span></td>'
+            f'<td>{e["protocol"]}</td>'
+            f'<td class="gt-num">{e["pre_voltage_pu"]:.3f} → {e["post_voltage_pu"]:.3f} p.u.</td>'
+            f'<td class="gt-num">{"ACK " + str(e["ack_latency_ms"]) + "ms" if e["device_ack"] else "NO_ACK"}</td>'
+            f'<td class="gt-num"><code>{e["entry_hash"][:10]}…</code></td>'
+            f'</tr>'
+            for e in _audit_entries
+        )
+        st.markdown(
+            f'<div class="section-title">Immutable DERMS Command Audit Log '
+            f'<span class="section-sub">SHA-256 hash-chained log &middot; Chain Integrity: {"VERIFIED" if _chain_ok else "TAMPERED"}</span></div>'
+            f'<div class="glass-table-wrap"><table class="glass-table">'
+            f'<thead><tr><th>Cmd ID</th><th>Time (IST)</th><th>Tier</th><th>Operator</th><th>Status</th><th>Protocol</th><th>Voltage Effect</th><th>Device ACK</th><th>SHA-256</th></tr></thead>'
+            f'<tbody>{_aud_rows}</tbody></table></div>',
+            unsafe_allow_html=True,
+        )
 
     # Physics-Residual Anomaly & Soiling Detector Panel
     st.markdown('<div class="section-title">Physics-Residual Anomaly &amp; Inverter Fault Detector<span class="section-sub">Z-score residual check (Actual vs. pvlib Physics) flagging inverter trips, clipping, and panel soiling.</span></div>', unsafe_allow_html=True)
@@ -3796,13 +4013,13 @@ elif page == "Data Archive":
         fig_arch.add_trace(go.Scatter(x=hist_df["ts_ist"], y=hist_df["solar_kw"], name="Solar PV (kW)", line=dict(color=T["solar"], width=2.5), fill="tozeroy", fillcolor="rgba(200,125,40,0.12)"))
         fig_arch.add_trace(go.Scatter(x=hist_df["ts_ist"], y=hist_df["load_kw"], name="Gross Load (kW)", line=dict(color=T["load"], width=2.2)))
         fig_arch.add_trace(go.Scatter(x=hist_df["ts_ist"], y=hist_df["reverse_flow_kw"], name="Reverse Flow (kW)", line=dict(color=T["danger"], width=2, dash="dash")))
-        st.plotly_chart(style_plotly(fig_arch, height=350, y_title="Power (kW)"), use_container_width=True, config={"displayModeBar": False, "responsive": True})
+        st.plotly_chart(style_plotly(fig_arch, height=350, y_title="Power (kW)"), width="stretch", config={"displayModeBar": False, "responsive": True})
 
         fig_arch_v = go.Figure()
         fig_arch_v.add_trace(go.Scatter(x=hist_df["ts_ist"], y=hist_df["voltage_pu"], name="Feeder Voltage (p.u.)", line=dict(color=T["accent"], width=2.6)))
         fig_arch_v.add_hline(y=1.05, line_dash="dot", line_color=T["danger"], annotation_text="1.05 p.u. Limit")
         fig_arch_v.add_hline(y=0.95, line_dash="dot", line_color=T["danger"], annotation_text="0.95 p.u. Limit")
-        st.plotly_chart(style_plotly(fig_arch_v, height=280, y_title="Voltage (p.u.)"), use_container_width=True, config={"displayModeBar": False, "responsive": True})
+        st.plotly_chart(style_plotly(fig_arch_v, height=280, y_title="Voltage (p.u.)"), width="stretch", config={"displayModeBar": False, "responsive": True})
 
         st.markdown(
             '<div class="section-title">15-Minute Recorded Telemetry Log'
@@ -3844,7 +4061,7 @@ else:
                 sname,
                 key=f"csub_{sname}",
                 type=stype,
-                use_container_width=True,
+                width="stretch",
                 on_click=_set_citizen_subtab,
                 args=(sname,),
             )
@@ -3915,7 +4132,7 @@ else:
         with f1:
             scope_filter = st.radio("Filter by Government Level", ["All Schemes", "India (Central)", "Odisha (State)"], horizontal=True)
         with f2:
-            if st.button("Refresh Portal Data", use_container_width=True):
+            if st.button("Refresh Portal Data", width="stretch"):
                 fetch_daily_govt_scheme_updates.clear()
                 st.rerun()
 
@@ -3976,13 +4193,13 @@ else:
             qr1_a, qr1_b = st.columns(2)
             qr2_a, qr2_b = st.columns(2)
             quick_q = None
-            if qr1_a.button("5 kW Subsidy & Payback in Bhubaneswar?", key="ai_qq_1", use_container_width=True):
+            if qr1_a.button("5 kW Subsidy & Payback in Bhubaneswar?", key="ai_qq_1", width="stretch"):
                 quick_q = "Patia Bhubaneswar mein 5 kW rooftop solar lagane par kitni subsidy aur monthly savings milegi?"
-            if qr1_b.button("How to Control Midday Voltage > 1.05 p.u.?", key="ai_qq_2", use_container_width=True):
+            if qr1_b.button("How to Control Midday Voltage > 1.05 p.u.?", key="ai_qq_2", width="stretch"):
                 quick_q = "Mere active cluster mein midday voltage rise aur reverse power flow kaise control hoga?"
-            if qr2_a.button("Kalbaisakhi Storm BESS Dispatch Plan?", key="ai_qq_3", use_container_width=True):
+            if qr2_a.button("Kalbaisakhi Storm BESS Dispatch Plan?", key="ai_qq_3", width="stretch"):
                 quick_q = "Kalbaisakhi storm mein 85% solar drop aane par BESS grid ko kaise bachata hai?"
-            if qr2_b.button("Top India & Odisha Solar Govt Schemes?", key="ai_qq_4", use_container_width=True):
+            if qr2_b.button("Top India & Odisha Solar Govt Schemes?", key="ai_qq_4", width="stretch"):
                 quick_q = "India aur Odisha ki top solar aur smart grid government schemes kaunsi hain?"
 
             # Unified Conversation Feed inside the same card
@@ -4009,7 +4226,7 @@ else:
                         label_visibility="collapsed",
                     )
                 with btn_col:
-                    send_clicked = st.form_submit_button("Send", type="primary", use_container_width=True)
+                    send_clicked = st.form_submit_button("Send", type="primary", width="stretch")
 
             final_q = quick_q or (user_q.strip() if send_clicked and user_q.strip() else None)
             if final_q:
@@ -4020,7 +4237,7 @@ else:
 
 
 # Silent 15-minute auto-refresh timer so all charts update automatically every 15 minutes
-components.html(
+_render_html_frame(
     "<script>setTimeout(function(){ window.parent.location.reload(); }, 900000);</script>",
     height=0,
 )
